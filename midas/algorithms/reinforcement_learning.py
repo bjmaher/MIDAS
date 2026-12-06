@@ -33,7 +33,26 @@ logger = logging.getLogger("MIDAS_logger")
 # T_co = TypeVar("SpaceT_co", covariant=True) # Generic type for ActType and ObsType
 # ActType = T_co
 # ObsType = T_co
-# RenderFrame = Any # I have no idea what actual type RenderFrame is supposed to be
+# RenderFrame = Any # 
+# I have no idea what actual type RenderFrame is supposed to be
+
+# Forgive me for I have global variables
+tb_log_dir         = None
+tb_logger          = None
+tb_formatter       = None
+tb_origional_write = None                                                                   
+write_offset       = 0                                                                                                   
+last_seen_write    = 0         
+
+def continuous_write(key_values, key_excluded, step=0):
+    global write_offset, last_seen_write
+
+    if step < last_seen_write:
+        write_offset += last_seen_write
+    last_seen_write = step
+    tb_origional_write(key_values, key_excluded, step + write_offset)
+
+
 
 # Parameter schedules
 def param_schedule(initial_value: float, schedule: str = 'constant', final_value: float = 0, power: float = 1) -> Callable[[float], float]:
@@ -116,6 +135,16 @@ class Reinforcement_Learning():
         # self.input.model_kwargs['learning_rate'] = param_schedule(**self.input.model_kwargs['learning_rate'])
         # # Update clip range
         # self.input.model_kwargs['clip_range'] = param_schedule(**self.input.model_kwargs['clip_range'])
+
+        global tb_log_dir, tb_logger, tb_formatter, tb_origional_write
+
+        tb_log_dir = self.input.model_kwargs['tensorboard_log']
+        tb_logger = sb3_logging.configure(tb_log_dir, ['stdout', 'tensorboard'])
+        tb_formatter = next(f for f in tb_logger.output_formats if isinstance(f, sb3_logging.TensorBoardOutputFormat))
+        tb_origional_write = tb_formatter.write
+
+        tb_formatter.write = continuous_write
+
     
     def reproduction(self, *args):
         '''
@@ -133,11 +162,16 @@ class Reinforcement_Learning():
         self.save_model()
         self.load_model(midas_data.__odir__ + '/' + self.input.model_save_path, self._get_model_kwargs())
 
+        global last_seen_write
+        last_seen_write = self.model.num_timesteps
+
+        self.model.set_logger(tb_logger)
+
         print('begining training')
         # episode_count = self.input.population_size / self.input.markov_kwargs['steps_per_game']
         # callback_max_episodes = StopTrainingOnMaxEpisodes(max_episodes=episode_count, verbose=1)
 
-        self.model.learn(total_timesteps=self.input.population_size, reset_num_timesteps=False, callback=TensorboardCallback())
+        self.model.learn(total_timesteps=self.input.population_size, reset_num_timesteps=True, callback=TensorboardCallback())
         print('done training')
 
         return self.population.current
