@@ -223,6 +223,7 @@ class Optimizer():
 
                 # It is now safe to build the model.
                 self.algorithm.build_model()
+                self.algorithm.save_model()
             else:
                 logger.info("Generating initial population of %s individuals...", self.input.population_size)
                 for i in range(self.population.size):
@@ -477,9 +478,5 @@ class Optimizer():
         #Plot convergence if user turned on convergence
         if self.input.convergence_plots:
             optimization_information.plot_optimization_convergence()
-
-        # Save RL model if applicable
-        if self.input.methodology == 'reinforcement_learning' and self.input.model_save_path is not None:
-            self.algorithm.save_model()
     
         return

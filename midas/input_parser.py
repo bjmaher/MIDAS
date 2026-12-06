@@ -1257,7 +1257,7 @@ class InputParser():
         # RL relevant inputs
         self.rl_algorithm = yaml_line_reader(info, 'rl_algorithm', 'PPO')
         self.model_mode = yaml_line_reader(info, 'model_mode', 'ordinal')
-        self.model_save_path = yaml_line_reader(info, 'model_save_path', None)
+        self.model_save_path = yaml_line_reader(info, 'model_save_path', 'rl_model')
         self.model_load_path = yaml_line_reader(info, 'model_load_path', None)
         self.model_inputs = yaml_line_reader(info, 'model_inputs', None)
         self.model_kwargs = yaml_line_reader(info, 'model_kwargs', None)

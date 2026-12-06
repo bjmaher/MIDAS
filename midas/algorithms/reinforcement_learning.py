@@ -158,8 +158,7 @@ class Reinforcement_Learning():
         # Reset current population
         self.population.current = []
 
-        # Save and reload with update model kwargs
-        self.save_model()
+        # Reload with updated model kwargs
         self.load_model(midas_data.__odir__ + '/' + self.input.model_save_path, self._get_model_kwargs())
 
         global last_seen_write
@@ -173,6 +172,9 @@ class Reinforcement_Learning():
 
         self.model.learn(total_timesteps=self.input.population_size, reset_num_timesteps=True, callback=TensorboardCallback())
         print('done training')
+
+        self.model.num_timesteps = last_seen_write
+        self.save_model()
 
         return self.population.current
     
